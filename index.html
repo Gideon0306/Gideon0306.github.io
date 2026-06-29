@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gideon0306 — Security Operations &amp; Detection Engineering</title>
+<meta name="description" content="Cybersecurity portfolio — SOC operations, detection engineering, threat hunting, and IAM projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#11161C;
+    --panel:#1A2129;
+    --panel-raised:#212A33;
+    --line:#2A333D;
+    --slate:#8B96A3;
+    --slate-dim:#5C6672;
+    --paper:#E8EAED;
+    --amber:#D98A3D;
+    --amber-dim:#8A5A2A;
+    --sage:#5C7A6E;
+    --sage-dim:#3D5249;
+    --danger:#B5564A;
+
+    --display:'Space Grotesk', sans-serif;
+    --body:'IBM Plex Sans', sans-serif;
+    --mono:'IBM Plex Mono', monospace;
+
+    --radius:3px;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  a{ color:inherit; text-decoration:none; }
+
+  :focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:2px;
+  }
+
+  .wrap{
+    max-width:920px;
+    margin:0 auto;
+    padding:0 28px;
+  }
+
+  /* ---------- status bar ---------- */
+  .statusbar{
+    border-bottom:1px solid var(--line);
+    background:var(--panel);
+  }
+  .statusbar .wrap{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-top:12px;
+    padding-bottom:12px;
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--slate);
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .statusbar .live{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    color:var(--amber);
+  }
+  .dot{
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--amber);
+    flex-shrink:0;
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:0.35; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .dot{ animation:none; }
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:72px 0 56px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12.5px;
+    letter-spacing:0.08em;
+    color:var(--slate-dim);
+    text-transform:uppercase;
+    margin-bottom:18px;
+  }
+  h1{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:clamp(34px, 5vw, 52px);
+    letter-spacing:-0.01em;
+    line-height:1.08;
+    color:var(--paper);
+    margin-bottom:16px;
+  }
+  .hero p.thesis{
+    font-size:17.5px;
+    color:var(--slate);
+    max-width:560px;
+    margin-bottom:28px;
+  }
+  .flags{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .flag{
+    font-family:var(--mono);
+    font-size:12px;
+    padding:5px 10px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    color:var(--slate);
+    background:var(--panel);
+  }
+  .flag.active{
+    border-color:var(--amber-dim);
+    color:var(--amber);
+  }
+
+  .hero-links{
+    margin-top:32px;
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+  }
+  .hero-links a{
+    font-family:var(--mono);
+    font-size:13.5px;
+    color:var(--paper);
+    border-bottom:1px solid var(--slate-dim);
+    padding-bottom:2px;
+    transition:border-color .15s, color .15s;
+  }
+  .hero-links a:hover{
+    color:var(--amber);
+    border-color:var(--amber);
+  }
+
+  /* ---------- section heading ---------- */
+  .section{
+    padding:56px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .section-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .section-head h2{
+    font-family:var(--display);
+    font-weight:600;
+    font-size:22px;
+    color:var(--paper);
+  }
+  .section-head .meta{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--slate-dim);
+  }
+
+  /* ---------- case log (projects) ---------- */
+  .case{
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:var(--panel);
+    padding:22px 24px;
+    margin-bottom:16px;
+    transition:border-color .15s, transform .15s;
+  }
+  .case:hover{
+    border-color:var(--slate-dim);
+  }
+  .case-top{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+  }
+  .case-id{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--slate-dim);
+  }
+  .status{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    padding:3px 8px;
+    border-radius:var(--radius);
+  }
+  .status.open{
+    color:var(--amber);
+    border:1px solid var(--amber-dim);
+    background:rgba(217,138,61,0.08);
+  }
+  .status.closed{
+    color:var(--sage);
+    border:1px solid var(--sage-dim);
+    background:rgba(92,122,110,0.08);
+  }
+  .case h3{
+    font-family:var(--display);
+    font-weight:600;
+    font-size:18px;
+    color:var(--paper);
+    margin-bottom:8px;
+  }
+  .case p.desc{
+    color:var(--slate);
+    font-size:14.5px;
+    margin-bottom:14px;
+    max-width:640px;
+  }
+  .case .tags{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .case .tags span{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--slate-dim);
+    border:1px solid var(--line);
+    padding:3px 8px;
+    border-radius:var(--radius);
+  }
+  .case .case-link{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--slate-dim);
+    font-style:italic;
+  }
+  .case.linked .case-link{
+    color:var(--amber);
+    font-style:normal;
+  }
+  .case.linked .case-link:hover{
+    text-decoration:underline;
+  }
+
+  /* ---------- skills ---------- */
+  .skill-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:28px;
+  }
+  @media (max-width:640px){
+    .skill-grid{ grid-template-columns:1fr; }
+  }
+  .skill-group .label{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin-bottom:10px;
+  }
+  .skill-group ul{
+    list-style:none;
+  }
+  .skill-group li{
+    color:var(--slate);
+    font-size:14.5px;
+    padding:5px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .skill-group li:last-child{ border-bottom:none; }
+
+  /* ---------- footer ---------- */
+  footer{
+    padding:32px 0 48px;
+  }
+  footer .wrap{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  footer .log-line{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--slate-dim);
+  }
+  footer .links{
+    display:flex;
+    gap:16px;
+  }
+  footer .links a{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--slate);
+    transition:color .15s;
+  }
+  footer .links a:hover{
+    color:var(--amber);
+  }
+</style>
+</head>
+<body>
+
+<div class="statusbar">
+  <div class="wrap">
+    <span>handle: <span style="color:var(--paper)">Gideon0306</span> · role: SOC Senior Consultant</span>
+    <span class="live"><span class="dot"></span>currently investigating: SC-200 prep</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Security Operations · Detection Engineering</div>
+    <h1>Case files from the SOC floor —<br>now being written into code.</h1>
+    <p class="thesis">
+      Four years across SIEM/XDR incident response, DLP administration, and identity
+      security. This page tracks the engineering side of that work: detections, hunts,
+      and tooling built outside the ticket queue.
+    </p>
+    <div class="flags">
+      <span class="flag active">Okta Certified Professional</span>
+      <span class="flag">M.Tech Cybersecurity — in progress</span>
+      <span class="flag">SC-200 — in progress</span>
+      <span class="flag">Forcepoint DLP</span>
+      <span class="flag">Microsoft Sentinel</span>
+    </div>
+    <div class="hero-links">
+      <a href="https://github.com/Gideon0306" target="_blank" rel="noopener">GitHub →</a>
+      <a href="#case-log">Case log ↓</a>
+      <a href="#skills">Skill index ↓</a>
+    </div>
+  </div>
+</header>
+
+<section class="section" id="case-log">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Case log</h2>
+      <span class="meta">5 entries · sorted by status</span>
+    </div>
+
+    <article class="case">
+      <div class="case-top">
+        <span class="case-id">CASE-01</span>
+        <span class="status open">In progress</span>
+      </div>
+      <h3>Detection Engineering Repository</h3>
+      <p class="desc">
+        A structured library of detections — Sigma rules and KQL queries mapped to
+        MITRE ATT&amp;CK — built to mirror real SOC detection coverage gaps rather
+        than generic samples.
+      </p>
+      <div class="tags">
+        <span>Sigma</span><span>KQL</span><span>MITRE ATT&CK</span>
+      </div>
+      <span class="case-link">repo link pending</span>
+    </article>
+
+    <article class="case">
+      <div class="case-top">
+        <span class="case-id">CASE-02</span>
+        <span class="status open">In progress</span>
+      </div>
+      <h3>Threat Hunting Framework</h3>
+      <p class="desc">
+        A repeatable hunting methodology — hypothesis, data source, query, and
+        documented findings — built around ASIM-normalized log sources.
+      </p>
+      <div class="tags">
+        <span>Threat Hunting</span><span>ASIM</span><span>KQL</span>
+      </div>
+      <span class="case-link">repo link pending</span>
+    </article>
+
+    <article class="case">
+      <div class="case-top">
+        <span class="case-id">CASE-03</span>
+        <span class="status open">In progress</span>
+      </div>
+      <h3>Microsoft Sentinel Cloud Detection Lab</h3>
+      <p class="desc">
+        End-to-end Sentinel deployment: data connector configuration, analytics
+        rules, and incident workflow tuned against a simulated attack chain.
+      </p>
+      <div class="tags">
+        <span>Microsoft Sentinel</span><span>Cloud Security</span><span>SIEM</span>
+      </div>
+      <span class="case-link">repo link pending</span>
+    </article>
+
+    <article class="case">
+      <div class="case-top">
+        <span class="case-id">CASE-04</span>
+        <span class="status open">In progress</span>
+      </div>
+      <h3>Active Directory Attack Lab (GOAD-based)</h3>
+      <p class="desc">
+        A self-hosted vulnerable AD environment for practicing and documenting
+        common attack paths and their corresponding detections.
+      </p>
+      <div class="tags">
+        <span>Active Directory</span><span>GOAD</span><span>Red/Blue</span>
+      </div>
+      <span class="case-link">repo link pending</span>
+    </article>
+
+    <article class="case">
+      <div class="case-top">
+        <span class="case-id">CASE-05</span>
+        <span class="status open">In progress</span>
+      </div>
+      <h3>Phishing OSINT Triage Script</h3>
+      <p class="desc">
+        A lightweight Python utility for automating first-pass OSINT on suspicious
+        senders and URLs during phishing triage.
+      </p>
+      <div class="tags">
+        <span>Python</span><span>OSINT</span><span>Automation</span>
+      </div>
+      <span class="case-link">repo link pending</span>
+    </article>
+
+  </div>
+</section>
+
+<section class="section" id="skills">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Skill index</h2>
+      <span class="meta">grouped by function</span>
+    </div>
+    <div class="skill-grid">
+      <div class="skill-group">
+        <div class="label">Detection &amp; Response</div>
+        <ul>
+          <li>SIEM / XDR incident response</li>
+          <li>Microsoft Sentinel &amp; Defender XDR</li>
+          <li>KQL query authoring</li>
+          <li>MTTD / MTTR SLA reporting</li>
+        </ul>
+      </div>
+      <div class="skill-group">
+        <div class="label">Data Protection</div>
+        <ul>
+          <li>Forcepoint DLP administration</li>
+          <li>Policy authoring &amp; whitelisting</li>
+          <li>Incident RCA &amp; CISO reporting</li>
+          <li>Regulatory mapping (RBI / SEBI / CERT-In)</li>
+        </ul>
+      </div>
+      <div class="skill-group">
+        <div class="label">Identity &amp; Access</div>
+        <ul>
+          <li>Okta administration</li>
+          <li>SAML 2.0 federation</li>
+          <li>JIT provisioning &amp; OEL mapping</li>
+          <li>Group rules &amp; auth policies</li>
+        </ul>
+      </div>
+      <div class="skill-group">
+        <div class="label">Engineering &amp; Tooling</div>
+        <ul>
+          <li>Sigma / detection-as-code</li>
+          <li>Python scripting</li>
+          <li>Solidity / Hardhat (CertChain)</li>
+          <li>STRIDE threat modeling</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span class="log-line">last updated: 2026-06-29 · status: active</span>
+    <div class="links">
+      <a href="https://github.com/Gideon0306" target="_blank" rel="noopener">github</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
