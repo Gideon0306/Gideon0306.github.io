@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TALCHER ROAM 3D — Odisha</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title / Start Overlay -->
+  <div id="start-overlay">
+    <div class="title-card">
+      <div class="badge">OPENSTREETMAP · 3D OFFLINE ROAM</div>
+      <h1>TALCHER<br /><span>ROAM</span></h1>
+      <p class="subtitle">Town · Palace · Balanda · Bharatpur · Nandira · Kalinga · Dera</p>
+      <div class="controls-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive / Arrows</div>
+        <div><kbd>SPACE</kbd> Handbrake Drift</div>
+        <div><kbd>SHIFT</kbd> Nitro Boost</div>
+        <div><kbd>1</kbd>–<kbd>9</kbd> Fast-Travel Zones</div>
+        <div><kbd>C</kbd> Camera View</div>
+        <div><kbd>N</kbd> Day / Sunset / Night</div>
+        <div><kbd>R</kbd> Reset on Road</div>
+        <div><kbd>H</kbd> Horn · <kbd>M</kbd> Mute</div>
+      </div>
+      <button id="play-btn" class="play-btn">PLAY</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Cash, Wanted, Street -->
+    <div class="hud-top-left">
+      <div class="cash-display" id="cash-display">₹0</div>
+      <div class="wanted-row" id="wanted-row">
+        <span class="star" data-i="1">★</span>
+        <span class="star" data-i="2">★</span>
+        <span class="star" data-i="3">★</span>
+        <span class="star" data-i="4">★</span>
+        <span class="star" data-i="5">★</span>
+      </div>
+      <div class="mission-chip" id="mission-chip">
+        <span class="dot"></span>
+        <span id="mission-text">Roam Talcher · Hit glowing checkpoints</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Buttons & Score -->
+    <div class="hud-top-right">
+      <div class="stat-pill"><span class="label">CHECKPOINTS</span><span id="cp-count">0</span></div>
+      <div class="stat-pill"><span class="label">TIME</span><span id="time-mode">DAY</span></div>
+      <div class="mini-btns">
+        <button id="btn-time" title="Cycle Day / Sunset / Night (N)">☀️</button>
+        <button id="btn-cam" title="Switch Camera (C)">🎥</button>
+        <button id="btn-audio" title="Toggle Sound (M)">🔊</button>
+        <button id="btn-reset" title="Reset Car (R)">↺</button>
+      </div>
+    </div>
+
+    <!-- Center Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Bottom Center: Zone Fast-Travel Bar -->
+    <div class="zone-bar" id="zone-bar"></div>
+
+    <!-- Bottom Left: Minimap -->
+    <div class="minimap-wrap">
+      <canvas id="minimap" width="190" height="190"></canvas>
+      <div class="street-label" id="street-label">Talcher Town</div>
+    </div>
+
+    <!-- Bottom Right: Speedometer + Nitro -->
+    <div class="hud-bottom-right">
+      <div class="drift-badge" id="drift-badge">DRIFT x1</div>
+      <div class="speedo">
+        <div class="speed-val" id="speed-val">0</div>
+        <div class="speed-unit">KM/H</div>
+      </div>
+      <div class="nitro-wrap">
+        <div class="nitro-label">NITRO</div>
+        <div class="nitro-bar"><div class="nitro-fill" id="nitro-fill"></div></div>
+      </div>
+      <div class="health-wrap">
+        <div class="health-bar"><div class="health-fill" id="health-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Touch Controls (Mobile / Tablet) -->
+    <div class="touch-controls">
+      <div class="touch-left">
+        <button class="touch-btn" id="t-left">◀</button>
+        <button class="touch-btn" id="t-right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button class="touch-btn brake" id="t-brake">■</button>
+        <button class="touch-btn gas" id="t-gas">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local offline scripts (no internet required!) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="map_data.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
