@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TALCHER ROAM 3D — Odisha</title>
+  <title>ତାଳଚେର ୩ଡି · TALCHER ROAM 3D — Odisha</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Oriya:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,26 +15,27 @@
   <!-- Title / Start Overlay -->
   <div id="start-overlay">
     <div class="title-card">
-      <div class="badge">OPENSTREETMAP · 3D OFFLINE ROAM</div>
-      <h1>TALCHER<br /><span>ROAM</span></h1>
-      <p class="subtitle">Town · Palace · Balanda · Bharatpur · Nandira · Kalinga · Dera</p>
+      <div class="badge">ଓଡ଼ିଶା · REAL TALCHER STREETS &amp; COALFIELDS 3D</div>
+      <div class="odia-hero">ତାଳଚେର ଭ୍ରମଣ</div>
+      <h1>TALCHER <span>ROAM</span></h1>
+      <p class="subtitle">ହାଟତୋଟା · ରାଜବାଟୀ · ବଡ଼ଦାଣ୍ଡ · ରାଣୀ ପାର୍କ · ଡେରା · ବାଲଣ୍ଡା · ଭରତପୁର · କଳିଙ୍ଗ</p>
       <div class="controls-grid">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive / Arrows</div>
         <div><kbd>SPACE</kbd> Handbrake Drift</div>
         <div><kbd>SHIFT</kbd> Nitro Boost</div>
-        <div><kbd>1</kbd>–<kbd>9</kbd> Fast-Travel Zones</div>
+        <div><kbd>1</kbd>–<kbd>9</kbd> Fast-Travel Areas</div>
         <div><kbd>C</kbd> Camera View</div>
         <div><kbd>N</kbd> Day / Sunset / Night</div>
         <div><kbd>R</kbd> Reset on Road</div>
         <div><kbd>H</kbd> Horn · <kbd>M</kbd> Mute</div>
       </div>
-      <button id="play-btn" class="play-btn">PLAY</button>
+      <button id="play-btn" class="play-btn">ଚାଲନ୍ତୁ ଖେଳିବା · PLAY</button>
     </div>
   </div>
 
   <!-- HUD -->
   <div id="hud" class="hidden">
-    <!-- Top Left: Cash, Wanted, Street -->
+    <!-- Top Left: Cash, Wanted, Mission -->
     <div class="hud-top-left">
       <div class="cash-display" id="cash-display">₹0</div>
       <div class="wanted-row" id="wanted-row">
@@ -65,15 +69,19 @@
     <!-- Bottom Center: Zone Fast-Travel Bar -->
     <div class="zone-bar" id="zone-bar"></div>
 
-    <!-- Bottom Left: Minimap -->
+    <!-- Bottom Left: Minimap + Authentic Green PWD Odia Street Sign -->
     <div class="minimap-wrap">
-      <canvas id="minimap" width="190" height="190"></canvas>
-      <div class="street-label" id="street-label">Talcher Town</div>
+      <canvas id="minimap" width="196" height="196"></canvas>
+      <div class="pwd-sign" id="street-sign">
+        <div class="pwd-od" id="street-od">ହାଟତୋଟା ବଜାର ରୋଡ୍</div>
+        <div class="pwd-en" id="street-label">Hatatota Bazar Road</div>
+      </div>
     </div>
 
-    <!-- Bottom Right: Speedometer + Nitro -->
+    <!-- Bottom Right: Speedometer + OD-19 Plate + Nitro -->
     <div class="hud-bottom-right">
       <div class="drift-badge" id="drift-badge">DRIFT x1</div>
+      <div class="plate-badge"><span class="ind">IND</span> OD 19 X 7591</div>
       <div class="speedo">
         <div class="speed-val" id="speed-val">0</div>
         <div class="speed-unit">KM/H</div>
@@ -100,7 +108,7 @@
     </div>
   </div>
 
-  <!-- Local offline scripts (no internet required!) -->
+  <!-- Local offline scripts -->
   <script src="vendor/three.min.js"></script>
   <script src="map_data.js"></script>
   <script src="audio.js"></script>
