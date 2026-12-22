@@ -11,9 +11,15 @@
   const BOUNDS = MAP.meta.bounds || { minX: -3500, maxX: 3500, minZ: -1600, maxZ: 1800 };
   const ZONES = MAP.zones || [];
   const POIS = MAP.pois || [];
-  const CAMERA_MODES = ["CHASE", "HIGH", "HOOD"];
+  const CAMERA_MODES = ["CHASE", "HIGH", "HOOD", "FPS"];
   const TIME_MODES = ["DAY", "SUNSET", "NIGHT"];
   const ODIA_FONT = '"Noto Sans Oriya", "Nirmala UI", "Kalinga", "Segoe UI", sans-serif';
+
+  const BHARATPUR = window.Bharatpur;
+  const COLONY = window.BharatpurColony;
+  const groundH = BHARATPUR.groundHeight;
+  let bharatpur = null;
+  const removable = []; // generated houses/trees that an area module may clear
 
   // ---- DOM ----
   const container = document.getElementById("game-container");
@@ -373,7 +379,7 @@
   // ---- Ground & Laterite Odisha Soil ----
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(16000, 16000),
-    new THREE.MeshStandardMaterial({ color: 0x6b874e, roughness: 0.96 })
+    BHARATPUR.cutPitOpening(new THREE.MeshStandardMaterial({ color: 0x6b874e, roughness: 0.96 }))
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -421,7 +427,7 @@
     scene.add(mesh);
   });
 
-  const quarryMat = new THREE.MeshStandardMaterial({ color: 0x332e2b, roughness: 0.98 });
+  const quarryMat = BHARATPUR.cutPitOpening(new THREE.MeshStandardMaterial({ color: 0x332e2b, roughness: 0.98 }));
   const industrialMat = new THREE.MeshStandardMaterial({ color: 0x544940, roughness: 0.95 });
   (MAP.quarries || []).forEach((q) => {
     if (q.pts.length < 3) return;
@@ -524,7 +530,9 @@
   scene.add(roadGroup);
 
   function addBuildingBoxCollider(minX, maxX, minZ, maxZ, h) {
-    buildingBoxes.push({ minX, maxX, minZ, maxZ, h });
+    const b = { minX, maxX, minZ, maxZ, h };
+    buildingBoxes.push(b);
+    return b;
   }
 
   function overlapsExistingBuilding(cx, cz, rx, rz, pad = 2.0) {
@@ -633,6 +641,7 @@
 
     g.position.set(x, 0, z);
     scene.add(g);
+    removable.push({ mesh: g, x, z });
   }
 
   // ---- Enhanced Multi-Part Odia Buildings + Roadside Cha Stalls ----
@@ -795,7 +804,8 @@
           );
           procGroup.add(bMesh);
           const cRad = Math.min(bw, bd) * 0.5 + 0.6;
-          addBuildingBoxCollider(bx - cRad, bx + cRad, bz - cRad, bz + cRad, bh);
+          const box = addBuildingBoxCollider(bx - cRad, bx + cRad, bz - cRad, bz + cRad, bh);
+          removable.push({ mesh: bMesh, x: bx, z: bz, box });
           procCount++;
         }
       }
@@ -1346,10 +1356,10 @@
       for (let b = 0; b < 3; b++) {
         const ring = new THREE.Mesh(
           new THREE.CircleGeometry(zone.radius * (0.86 - b * 0.22), 24),
-          new THREE.MeshStandardMaterial({
+          BHARATPUR.cutPitOpening(new THREE.MeshStandardMaterial({
             color: b === 2 ? 0x18191c : b === 1 ? 0x2c2723 : 0x453b33,
             roughness: 0.99,
-          })
+          }))
         );
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(zx, 0.03 + b * 0.015, zz);
@@ -1364,6 +1374,7 @@
         if (nearestRoadDist(hx, hz) < 28) continue;
         const r = 19 + rand() * 24;
         const ht = 13 + rand() * 20;
+        if (BHARATPUR.nearPit(hx, hz, r + 14) || COLONY.inArea(hx - r, hz)) continue;
         const heap = new THREE.Mesh(new THREE.ConeGeometry(r, ht, 8), h % 2 === 0 ? coalMat : obMat);
         heap.position.set(hx, ht * 0.5, hz);
         heap.castShadow = true;
@@ -1482,9 +1493,11 @@
     const [lx, lz] = lm.pos;
     if (lx < BOUNDS.minX - 200 || lx > BOUNDS.maxX + 200 || lz < BOUNDS.minZ - 200 || lz > BOUNDS.maxZ + 200) return;
     const isFeatured = !!lm.featured;
+    if (!isFeatured && (COLONY.inArea(lx, lz) || /Kalakendra|Kalyan Mandap|RED LEAF/.test(lm.name))) return; // real buildings with signboards stand here
     const col = lm.type === "mine" ? "#ef4444" : lm.type === "colliery" ? "#fb923c" : lm.type.includes("temple") ? "#f97316" : "#fbbf24";
     const sp = makeBilingualBeacon(lm.od || "", lm.name, col, isFeatured);
     sp.position.set(lx, isFeatured ? 56 : 26, lz);
+    if (lm.name.startsWith("Bharatpur &")) sp.position.set(BHARATPUR.PIT.cx, 56, BHARATPUR.PIT.cz);
     scene.add(sp);
   });
 
@@ -1789,6 +1802,7 @@
     steer: 0,
   };
   playerMesh.position.set(player.x, 0, player.z);
+  playerMesh.rotation.order = "YXZ";
   playerMesh.rotation.y = player.angle;
 
   // ---- Animated Roadside Pedestrians (Townsfolk) ----
@@ -1796,9 +1810,9 @@
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xc6865c, roughness: 0.8 });
   const pantMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
 
-  function spawnPedestrians() {
-    for (let i = 0; i < 36 && driveableSegments.length > 0; i++) {
-      const seg = driveableSegments[Math.floor(rand() * driveableSegments.length)];
+  function spawnPedestrians(count = 36, pool = driveableSegments) {
+    for (let i = 0; i < count && pool.length > 0; i++) {
+      const seg = pool[Math.floor(rand() * pool.length)];
       if (seg.len < 16) continue;
       const g = new THREE.Group();
       const shirtMat = new THREE.MeshStandardMaterial({ color: PED_SHIRTS[i % PED_SHIRTS.length], roughness: 0.8 });
@@ -1837,7 +1851,7 @@
     if (particles.length > 70) return;
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 });
     const m = new THREE.Mesh(pGeo, mat);
-    m.position.set(x + (rand() - 0.5) * 0.4, 0.25, z + (rand() - 0.5) * 0.4);
+    m.position.set(x + (rand() - 0.5) * 0.4, groundH(x, z) + 0.25, z + (rand() - 0.5) * 0.4);
     scene.add(m);
     particles.push({ mesh: m, life: 0.55, maxLife: 0.55, vy: 1.4 + rand() });
   }
@@ -1887,7 +1901,7 @@
     checkpoint.x = chosen.x;
     checkpoint.z = chosen.z;
     checkpoint.name = chosen.name;
-    cpGroup.position.set(checkpoint.x, 0, checkpoint.z);
+    cpGroup.position.set(checkpoint.x, groundH(checkpoint.x, checkpoint.z), checkpoint.z);
     missionText.textContent = `ଲକ୍ଷ୍ୟ · ${checkpoint.name}`;
   }
   pickNewCheckpoint();
@@ -2057,19 +2071,48 @@
   }
 
   if (zoneBar) {
-    ZONES.forEach((z, idx) => {
+    ZONES.forEach(addZoneChip);
+  }
+  function addZoneChip(z, idx) {
       const btn = document.createElement("button");
       btn.className = `zone-chip ${z.kind === "mine" ? "mine" : ""}`;
       const shortOd = z.od.split(" ଓ ")[0].replace(" କୋଲିୟରୀ", "").replace(" ଖଣି", "");
-      btn.innerHTML = `<kbd>${idx + 1}</kbd>${shortOd}`;
-      btn.title = `${z.od} · ${z.name} (Key ${idx + 1})`;
+      btn.innerHTML = `<kbd>${(idx + 1) % 10}</kbd>${shortOd}`;
+      btn.title = `${z.od} · ${z.name} (Key ${(idx + 1) % 10})`;
       btn.addEventListener("click", () => {
         audio.init();
         teleportToZone(idx);
       });
       zoneBar.appendChild(btn);
       zoneChips.push(btn);
-    });
+  }
+
+  // ---- Bharatpur: mine, then colony and market ----
+  const areaCtx = {
+    THREE, scene, rand, player, playerMesh, zones: ZONES,
+    roadSegments, driveableSegments, buildingBoxes, removable, animatedFlags, lampBulbMat,
+    addCollider: addBuildingBoxCollider, overlapsBuilding: overlapsExistingBuilding,
+    nearestRoadDist, pointToSegDistSq, addTree: addOdishaTree,
+    makeSign: makePWDSignTexture, buildArch: buildOverheadRoadArch,
+    toast: showToast, cash: addCash, timeMode: () => timeModeIdx,
+    horn: () => audio.playHorn(), chime: () => audio.playCheckpoint(),
+    crash: (v = 0.5) => { audio.playCrash(v); shakeTime = 0.25; shakeMag = 0.5; },
+    makeShop: createShopBoardTexture, buildVehicle: buildVehicleMesh, addPeople: spawnPedestrians, findRoad: findNearestRoadSeg,
+    addZone: (z) => { ZONES.push(z); addZoneChip(z, ZONES.length - 1); },
+  };
+  bharatpur = BHARATPUR.install(areaCtx);
+  const colony = COLONY.install(areaCtx);
+
+  // ---- Garage: SUV or first-person sedan ----
+  const sedan = window.SedanFPS.install({ THREE, playerMesh, renderer, camera, minimapCanvas, plateMat: playerPlateMat, keep: [headSpot, headSpot.target, flameL, flameR] });
+  function setCar(useSedan) {
+    sedan.setActive(useSedan);
+    camModeIdx = useSedan ? 3 : 0;
+    showToast(useSedan ? "ସାରଥି ସେଡାନ୍ · SARATHI SEDAN, FPS VIEW" : "SUV", 1.8);
+  }
+  function cycleCamera() {
+    camModeIdx = (camModeIdx + 1) % (sedan.active ? 4 : 3);
+    showToast(`CAM: ${CAMERA_MODES[camModeIdx]}`, 1.1);
   }
 
   // ---- Events ----
@@ -2091,11 +2134,12 @@
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) e.preventDefault();
 
     if (code.startsWith("Digit")) {
-      const n = parseInt(code.slice(5), 10);
+      const n = parseInt(code.slice(5), 10) || 10;
       if (n >= 1 && n <= ZONES.length) teleportToZone(n - 1);
     } else if (code === "KeyC") {
-      camModeIdx = (camModeIdx + 1) % CAMERA_MODES.length;
-      showToast(`CAM: ${CAMERA_MODES[camModeIdx]}`, 1.1);
+      cycleCamera();
+    } else if (code === "KeyV") {
+      setCar(!sedan.active);
     } else if (code === "KeyN") {
       timeModeIdx = (timeModeIdx + 1) % TIME_MODES.length;
       applyTimeMode();
@@ -2117,12 +2161,17 @@
     applyTimeMode();
   });
   document.getElementById("btn-cam").addEventListener("click", () => {
-    camModeIdx = (camModeIdx + 1) % CAMERA_MODES.length;
-    showToast(`CAM: ${CAMERA_MODES[camModeIdx]}`, 1.0);
+    cycleCamera();
   });
   document.getElementById("btn-audio").addEventListener("click", () => {
     const m = audio.toggleMute();
     document.getElementById("btn-audio").textContent = m ? "🔇" : "🔊";
+  });
+  document.getElementById("btn-car").addEventListener("click", () => setCar(!sedan.active));
+  document.getElementById("play-fps-btn").addEventListener("click", () => {
+    playBtn.click();
+    setCar(true);
+    teleportToZone(ZONES.length - 1);
   });
   document.getElementById("btn-reset").addEventListener("click", resetCarOnRoad);
 
@@ -2247,6 +2296,15 @@
       miniCtx.fill();
     });
 
+    bharatpur.markers().forEach((mk) => {
+      const [bx0, by0] = toM(mk.x, mk.z);
+      if (Math.hypot(bx0, by0) > 110) return;
+      miniCtx.fillStyle = mk.color;
+      miniCtx.beginPath();
+      miniCtx.arc(bx0, by0, mk.r, 0, Math.PI * 2);
+      miniCtx.fill();
+    });
+
     const [cpx, cpy] = toM(checkpoint.x, checkpoint.z);
     const cpDist = Math.hypot(cpx, cpy);
     let bx = cpx, by = cpy;
@@ -2280,6 +2338,7 @@
   // ---- Main Update Loop ----
   let lastT = performance.now();
   let frameCount = 0;
+  let carY = 0;
 
   function update(dt) {
     const nowSec = performance.now() * 0.001;
@@ -2290,6 +2349,8 @@
     animatedFlags.forEach((f, idx) => {
       f.rotation.y = Math.sin(nowSec * 4.5 + idx) * 0.35;
     });
+
+    bharatpur.update(dt, nowSec, started);
 
     if (!started) {
       const a = nowSec * 0.18;
@@ -2358,8 +2419,23 @@
     player.vz = nfz * forwardVel + nrz * sideVel;
     player.speed = Math.hypot(player.vx, player.vz);
 
+    const prevX = player.x, prevZ = player.z, prevY = groundH(prevX, prevZ);
     player.x += player.vx * dt;
     player.z += player.vz * dt;
+
+    // Pit faces and safety berms are too steep to climb
+    const climb = groundH(player.x, player.z) - prevY;
+    if (climb > 0.01 && climb > 0.5 * Math.hypot(player.x - prevX, player.z - prevZ)) {
+      if (player.speed > 7) {
+        audio.playCrash(Math.min(0.7, player.speed / 40));
+        shakeTime = 0.15;
+        shakeMag = 0.3;
+      }
+      player.x = prevX;
+      player.z = prevZ;
+      player.vx *= -0.3;
+      player.vz *= -0.3;
+    }
 
     if (player.x < BOUNDS.minX || player.x > BOUNDS.maxX || player.z < BOUNDS.minZ || player.z > BOUNDS.maxZ) {
       player.x = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, player.x));
@@ -2404,9 +2480,15 @@
       }
     }
 
-    playerMesh.position.set(player.x, 0, player.z);
+    const gy = groundH(player.x, player.z);
+    const gyF = groundH(player.x + nfx * 1.6, player.z + nfz * 1.6);
+    const gyB = groundH(player.x - nfx * 1.6, player.z - nfz * 1.6);
+    const pitch = Math.max(-0.6, Math.min(0.6, Math.atan2(gyB - gyF, 3.2)));
+    carY = gy < carY ? Math.max(gy, carY - 26 * dt) : gy;
+    playerMesh.position.set(player.x, carY, player.z);
     playerMesh.rotation.y = player.angle;
-    playerMesh.userData.wheels.forEach((w) => {
+    playerMesh.rotation.x += (pitch - playerMesh.rotation.x) * Math.min(1, dt * 10);
+    (sedan.active ? sedan.wheels : playerMesh.userData.wheels).forEach((w) => {
       if (w.userData.isFront) w.rotation.y = player.steer * 0.65;
       w.rotation.x += forwardVel * dt * 0.9;
     });
@@ -2506,7 +2588,7 @@
       p.z += Math.cos(p.angle) * p.speed * dt;
       resolveBuildingCollision(p, 1.8);
 
-      p.mesh.position.set(p.x, 0, p.z);
+      p.mesh.position.set(p.x, groundH(p.x, p.z), p.z);
       p.mesh.rotation.y = p.angle;
 
       p.flashT += dt * 10;
@@ -2603,10 +2685,15 @@
       lookZ = player.z + nfz * 24;
     }
 
+    // Follow the car down into the pit without dipping under the benches
+    camTargetY = Math.max(camTargetY + carY, mode === "HOOD" ? -99 : groundH(camTargetX, camTargetZ) + 2.4);
+    lookY += carY;
+
     const camSmooth = mode === "HOOD" ? 0.55 : Math.min(1, dt * 7.5);
     camera.position.x += (camTargetX - camera.position.x) * camSmooth;
     camera.position.y += (camTargetY - camera.position.y) * camSmooth;
     camera.position.z += (camTargetZ - camera.position.z) * camSmooth;
+    camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 1);
 
     if (shakeTime > 0) {
       shakeTime -= dt;
@@ -2614,13 +2701,16 @@
       camera.position.y += (Math.random() - 0.5) * shakeMag;
     }
 
-    const targetFov = 60 + Math.min(18, player.speed * 0.34) + (isNitro ? 7 : 0);
+    const fps = mode === "FPS";
+    const targetFov = fps ? 68 + Math.min(8, player.speed * 0.2) : 60 + Math.min(18, player.speed * 0.34) + (isNitro ? 7 : 0);
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
     camera.updateProjectionMatrix();
-    camera.lookAt(lookX, lookY, lookZ);
+    if (fps) sedan.placeCamera(dt, player.speed);
+    else camera.lookAt(lookX, lookY, lookZ);
+    sedan.update(fps, player.speed, player.steer, frameCount, streetEnEl.textContent);
 
-    sunLight.position.set(player.x + 120, 210, player.z + 90);
-    sunLight.target.position.set(player.x, 0, player.z);
+    sunLight.position.set(player.x + 120, 210 + carY, player.z + 90);
+    sunLight.target.position.set(player.x, carY, player.z);
 
     // ---- HUD & Audio ----
     speedEl.textContent = Math.round(player.speed * 3.4);

@@ -23,13 +23,14 @@
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive / Arrows</div>
         <div><kbd>SPACE</kbd> Handbrake Drift</div>
         <div><kbd>SHIFT</kbd> Nitro Boost</div>
-        <div><kbd>1</kbd>–<kbd>9</kbd> Fast-Travel Areas</div>
-        <div><kbd>C</kbd> Camera View</div>
+        <div><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> Fast-Travel Areas</div>
+        <div><kbd>C</kbd> Camera · <kbd>V</kbd> Change Car</div>
         <div><kbd>N</kbd> Day / Sunset / Night</div>
         <div><kbd>R</kbd> Reset on Road</div>
         <div><kbd>H</kbd> Horn · <kbd>M</kbd> Mute</div>
       </div>
       <button id="play-btn" class="play-btn">ଚାଲନ୍ତୁ ଖେଳିବା · PLAY</button>
+      <button id="play-fps-btn" class="play-btn play-fps">ଭରତପୁର · SEDAN FPS VIEW</button>
     </div>
   </div>
 
@@ -57,6 +58,7 @@
       <div class="stat-pill"><span class="label">TIME</span><span id="time-mode">DAY</span></div>
       <div class="mini-btns">
         <button id="btn-time" title="Cycle Day / Sunset / Night (N)">☀️</button>
+        <button id="btn-car" title="Change Car (V)">🚗</button>
         <button id="btn-cam" title="Switch Camera (C)">🎥</button>
         <button id="btn-audio" title="Toggle Sound (M)">🔊</button>
         <button id="btn-reset" title="Reset Car (R)">↺</button>
@@ -65,6 +67,14 @@
 
     <!-- Center Toast -->
     <div id="toast" class="toast"></div>
+
+    <!-- Place information card -->
+    <div id="place-card" class="place-card">
+      <div class="pc-count"></div>
+      <div class="pc-od"></div>
+      <div class="pc-en"></div>
+      <p class="pc-info"></p>
+    </div>
 
     <!-- Bottom Center: Zone Fast-Travel Bar -->
     <div class="zone-bar" id="zone-bar"></div>
@@ -112,6 +122,9 @@
   <script src="vendor/three.min.js"></script>
   <script src="map_data.js"></script>
   <script src="audio.js"></script>
+  <script src="colony.js"></script>
+  <script src="bharatpur.js"></script>
+  <script src="sedan.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
